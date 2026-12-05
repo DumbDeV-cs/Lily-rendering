@@ -25,7 +25,7 @@ FPS = 30
 
 def ease(x: float) -> float:
     x = max(0.0, min(1.0, x))
-    return x * x * (3 - 2 * x)
+    return x * x * x * (x * (x * 6 - 15) + 10)
 
 
 def cubic(p0, p1, p2, p3, t):
@@ -118,8 +118,8 @@ def petal_geometry(angle, length, width, phase, bloom, sway):
 def draw_bloom(layer, seconds, total):
     d=ImageDraw.Draw(layer)
     phase=seconds/total
-    bloom=.34+.66*ease(seconds/1.9)
-    sway=3.0*math.sin(seconds*1.5)
+    bloom=.34+.66*ease(seconds/2.25)
+    sway=2.4*math.sin(seconds*1.15)
     # A warm glow behind the flower center.
     glow=Image.new('RGBA',(W,H),(0,0,0,0)); gd=ImageDraw.Draw(glow)
     gd.ellipse((245,450,475,680),fill=(247,39,52,88))
@@ -237,9 +237,6 @@ def render(output: Path, seconds: float):
     frame_count=round(seconds*FPS)
     background=make_background()
     static=background.copy()
-    draw_stem_and_leaves(static)
-    flower=Image.new('RGBA',(W,H),(0,0,0,0))
-    draw_bloom(flower,2.4,seconds)
     output.parent.mkdir(parents=True,exist_ok=True)
     with tempfile.TemporaryDirectory(prefix='spider_lily_') as td:
         temp=Path(td); silent=temp/'picture.mp4'; music=temp/'ambience.wav'
@@ -250,16 +247,11 @@ def render(output: Path, seconds: float):
             for i in range(frame_count):
                 now=i/FPS
                 frame=static.copy()
-                bloom_scale=.72+.28*ease(now/1.65)
-                if bloom_scale < .999:
-                    nw,nh=int(W*bloom_scale),int(H*bloom_scale)
-                    moving_flower=flower.resize((nw,nh),Image.Resampling.LANCZOS)
-                    fx=int(360*bloom_scale-360); fy=int(565*bloom_scale-565)
-                    bloom_canvas=Image.new('RGBA',(W,H),(0,0,0,0))
-                    bloom_canvas.alpha_composite(moving_flower,(fx,fy))
-                    frame.alpha_composite(bloom_canvas)
-                else:
-                    frame.alpha_composite(flower)
+                draw_stem_and_leaves(frame, sway=1.8*math.sin(now*1.1))
+                # Rebuild the petals at each timestamp so the bloom opens continuously.
+                moving_flower=Image.new('RGBA',(W,H),(0,0,0,0))
+                draw_bloom(moving_flower,now,seconds)
+                frame.alpha_composite(moving_flower)
                 draw_particles(frame,now)
                 add_title(frame,now,seconds)
                 # Very slow push-in and a gentle drift, like a macro camera move.
