@@ -4,6 +4,7 @@ Requires Python 3.10+, Pillow, NumPy, and FFmpeg on PATH.
 Run: python spider_lily_reel.py
 Optional: python spider_lily_reel.py --output my_lily.mp4 --seconds 8
 """
+#feedbaxks are appreciated
 
 from __future__ import annotations
 
