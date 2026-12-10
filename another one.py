@@ -86,3 +86,4 @@ if SAVE:
     fig.savefig("thread_flowers.png", dpi=150, facecolor=BG)
 else:
     plt.show()
+#kinda ok
